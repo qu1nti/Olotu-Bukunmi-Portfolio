@@ -1,125 +1,102 @@
 document.addEventListener("DOMContentLoaded", () => {
-  /* Add a project: folder name (next to index.html), image count (1 … n).
-     Images can be .png, .jpg or .jpeg, named 1, 2, 3 … and may be mixed in one folder. */
+  /* ADD / EDIT PROJECTS HERE. folder = folder next to index.html, count = number of images (1 … n, png/jpg/jpeg).
+     category: "branding" | "social" | "print"  — label is the text shown on the site. */
   const PROJECTS = [
-    { title: "The Called Out", category: "social",   label: "Social Media", folder: "Social Media 1", count: 8 },
-    { title: "Winnie Co Brand Identity",      category: "branding", label: "Branding",     folder: "Branding 1",     count: 6 },
-    { title: "The Seat of Kings", category: "social",   label: "Social Media", folder: "Social Media 2", count: 11 },
-    { title: "SPE Oil & Gas Week", category: "social",   label: "Social Media", folder: "Social Media 3", count: 7 },
+    { title: "The Called Out", category: "social", label: "Social Media", folder: "Social Media 1", count: 8 },
+    { title: "Winnie Co Brand Identity", category: "branding", label: "Branding", folder: "Branding 1", count: 6 },
+    { title: "The Seat of Kings", category: "social", label: "Social Media", folder: "Social Media 2", count: 11 },
+    { title: "SPE Oil & Gas Week", category: "social", label: "Social Media", folder: "Social Media 3", count: 7 },
   ];
+  const EMAIL = "olotubukunmi@gmail.com";
   const EXTS = ["png", "jpg", "jpeg", "PNG", "JPG", "JPEG"];
   const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, "0");
+  PROJECTS.forEach((p) => (p.slug = p.folder.toLowerCase().replace(/[^a-z0-9]+/g, "-")));
 
-  /* Loads image n of project p, trying each file type until one is found. */
   function setSrc(img, p, n) {
     const order = p.ext ? [p.ext, ...EXTS.filter((e) => e !== p.ext)] : EXTS;
     let i = 0;
-    const tryNext = () => {
-      if (i >= order.length) { img.onerror = null; return; }
-      img.src = encodeURI(`${p.folder}/${n}.${order[i++]}`);
-    };
+    const next = () => { if (i < order.length) img.src = encodeURI(`${p.folder}/${n}.${order[i++]}`); else img.onerror = null; };
     img.onload = () => { p.ext = order[i - 1]; };
-    img.onerror = tryNext;
-    tryNext();
+    img.onerror = next; next();
   }
-
-  /* Gallery */
-  const list = $("projects");
-  PROJECTS.forEach((p, i) => {
-    const el = document.createElement("article");
-    el.className = `project ${i % 2 ? "right" : "left"} reveal`;
-    el.dataset.category = p.category;
-    el.innerHTML = `
-      <button class="project-media" aria-label="Open ${p.title} gallery">
-        <img alt="${p.title} cover" loading="${i ? "lazy" : "eager"}" />
-      </button>
-      <div class="project-info">
-        <span class="project-cat">${String(i + 1).padStart(2, "0")} — ${p.label}</span>
-        <h3>${p.title}</h3>
-        <button class="link-btn">View project (${p.count}) &rarr;</button>
-      </div>`;
-    setSrc(el.querySelector("img"), p, 1);
-    el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => openLb(p, 0)));
-    list.appendChild(el);
-  });
-
-  /* Hero strip uses real covers */
-  PROJECTS.forEach((p) => {
-    const img = document.createElement("img");
-    img.alt = ""; img.loading = "lazy";
-    setSrc(img, p, 1);
-    $("heroStrip").appendChild(img);
-  });
-
-  /* Filters */
-  const items = [...document.querySelectorAll(".project")];
-  document.querySelectorAll(".filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const f = btn.dataset.filter;
-      let shown = 0;
-      items.forEach((it) => {
-        const ok = f === "all" || it.dataset.category === f;
-        if (ok) { shown++; it.hidden = false; requestAnimationFrame(() => it.classList.add("in")); }
-        else { it.classList.remove("in"); setTimeout(() => { it.hidden = true; }, 300); }
-      });
-      $("empty").hidden = shown !== 0;
-    });
-  });
-
-  /* Lightbox */
-  const lb = $("lightbox");
-  let cur = null, idx = 0, opener = null;
-  const render = () => {
-    setSrc($("lbImg"), cur, idx + 1);
-    $("lbImg").alt = `${cur.title} — image ${idx + 1}`;
-    $("lbTitle").textContent = cur.title;
-    $("lbCount").textContent = `${idx + 1} / ${cur.count}`;
-  };
-  function openLb(p, i) {
-    opener = document.activeElement; cur = p; idx = i; render();
-    lb.classList.add("open"); lb.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden"; $("lbClose").focus();
-  }
-  function closeLb() {
-    lb.classList.remove("open"); lb.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = ""; cur = null; if (opener) opener.focus();
-  }
-  const step = (d) => { if (cur) { idx = (idx + d + cur.count) % cur.count; render(); } };
-  $("lbClose").onclick = closeLb;
-  $("lbPrev").onclick = () => step(-1);
-  $("lbNext").onclick = () => step(1);
-  lb.addEventListener("click", (e) => { if (e.target === lb) closeLb(); });
-  document.addEventListener("keydown", (e) => {
-    if (!lb.classList.contains("open")) return;
-    if (e.key === "Escape") closeLb();
-    if (e.key === "ArrowLeft") step(-1);
-    if (e.key === "ArrowRight") step(1);
-  });
-
-  /* Scroll reveals */
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-  }), { threshold: 0.12 });
-  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+  }), { threshold: 0.1 });
+  const watch = (root) => root.querySelectorAll(".reveal:not(.in)").forEach((el) => io.observe(el));
 
-  /* Mobile menu */
+  /* Cards */
+  function cards(el) {
+    PROJECTS.forEach((p, i) => {
+      const a = document.createElement("a");
+      a.className = "card reveal"; a.href = `#/work/${p.slug}`; a.dataset.category = p.category;
+      a.innerHTML = `<div class="thumb"><img alt="${p.title}" loading="lazy" /></div>
+        <div class="meta"><span class="num">${pad(i + 1)}</span><h3>${p.title}</h3><span class="cat">${p.label} →</span></div>`;
+      setSrc(a.querySelector("img"), p, 1);
+      el.appendChild(a);
+    });
+  }
+  cards($("featGrid")); cards($("workGrid"));
+  $("insideList").innerHTML = PROJECTS.map((p, i) => `<a href="#/work/${p.slug}">${pad(i + 1)} ${p.title}</a>`).join("");
+  $("footProjects").innerHTML = PROJECTS.map((p) => `<li><a href="#/work/${p.slug}">${p.title}</a></li>`).join("");
+  document.querySelectorAll(".yr").forEach((e) => (e.textContent = new Date().getFullYear()));
+
+  /* Call-to-action blocks */
+  document.querySelectorAll("[data-cta]").forEach((el) => {
+    const home = el.dataset.cta === "home";
+    el.innerHTML = `<section class="cta"><p class="eyebrow light reveal">Let's work together</p>
+      <h2 class="reveal d1">Have a brand<br />to build?</h2>
+      <p class="reveal d2">We create visuals that accurately represent your ideas to customers, clients or attendees. By aligning your visual identity with your core message, we maximize your sales, engagement and event turnout.</p>
+      <div class="actions reveal d3">${home ? '<a href="#/contact" class="btn light">Start a project</a>' : ""}<a href="mailto:${EMAIL}" class="btn ${home ? "outline" : "light"}">${home ? "Email me" : EMAIL + " →"}</a></div></section>`;
+  });
+
+  /* Work filters */
+  const wCards = [...$("workGrid").children];
+  document.querySelectorAll(".filter-btn").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    let shown = 0;
+    wCards.forEach((c) => { const ok = btn.dataset.filter === "all" || c.dataset.category === btn.dataset.filter; c.hidden = !ok; if (ok) shown++; });
+    $("empty").hidden = shown !== 0;
+  }));
+
+  /* Project page */
+  function project(p) {
+    const i = PROJECTS.indexOf(p), nx = PROJECTS[(i + 1) % PROJECTS.length];
+    $("projectView").innerHTML = `<a href="#/work" class="arrow back">← All work</a>
+      <p class="eyebrow reveal">${pad(i + 1)} — ${p.label}</p><h1 class="reveal d1">${p.title}</h1>
+      <div class="shots"></div>
+      <a href="#/work/${nx.slug}" class="next reveal"><span>Next project</span><b>${nx.title} →</b></a>`;
+    const box = $("projectView").querySelector(".shots");
+    for (let n = 1; n <= p.count; n++) {
+      const img = document.createElement("img");
+      img.className = "reveal"; img.alt = `${p.title} — image ${n}`; img.loading = n > 2 ? "lazy" : "eager";
+      setSrc(img, p, n); box.appendChild(img);
+    }
+  }
+
+  /* Router: #/  #/about  #/work  #/work/<slug>  #/contact */
+  const TITLES = { home: "", about: "About me — ", work: "My work — ", contact: "Contact — " };
+  function route() {
+    const [page = "", slug] = location.hash.replace(/^#\/?/, "").split("/");
+    let view = page || "home", p = null;
+    if (view === "work" && slug) { p = PROJECTS.find((x) => x.slug === slug); view = p ? "project" : "work"; }
+    if (!(view in TITLES) && view !== "project") view = "home";
+    if (p) project(p);
+    document.querySelectorAll("[data-view]").forEach((s) => (s.hidden = s.dataset.view !== view));
+    document.querySelectorAll("#navLinks a").forEach((a) =>
+      a.classList.toggle("active", a.dataset.r === (view === "project" ? "work" : view)));
+    document.title = (p ? p.title + " — " : TITLES[view] || "") + "Olotu Bukunmi";
+    scrollTo({ top: 0, behavior: "instant" });
+    setMenu(false); requestAnimationFrame(() => watch(document.body));
+  }
+
+  /* Menu, nav, back to top */
   const links = $("navLinks"), mb = $("menuBtn");
-  const setMenu = (open) => { links.classList.toggle("open", open); mb.setAttribute("aria-expanded", open); };
+  function setMenu(open) { links.classList.toggle("open", open); mb.setAttribute("aria-expanded", open); }
   mb.onclick = () => setMenu(!links.classList.contains("open"));
-  links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
-
-  /* Nav state + active link */
-  const navEl = $("nav");
-  const onScroll = () => navEl.classList.toggle("scrolled", scrollY > 20);
+  const onScroll = () => $("nav").classList.toggle("scrolled", scrollY > 20);
   onScroll(); addEventListener("scroll", onScroll, { passive: true });
-  const secs = ["home", "work", "about", "services", "contact"].map($);
-  const spy = new IntersectionObserver((es) => es.forEach((e) => {
-    if (e.isIntersecting) links.querySelectorAll("a").forEach((a) =>
-      a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
-  }), { rootMargin: "-45% 0px -50% 0px" });
-  secs.forEach((s) => spy.observe(s));
-
-  $("year").textContent = new Date().getFullYear();
+  $("backTop").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
+  addEventListener("hashchange", route); route();
 });
