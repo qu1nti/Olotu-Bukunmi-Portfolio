@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     { title: "Winnie Co Brand Identity", category: "branding", label: "Branding", folder: "Branding 1", count: 6 },
     { title: "The Seat of Kings", category: "social", label: "Social Media", folder: "Social Media 2", count: 11 },
     { title: "SPE Oil & Gas Week", category: "social", label: "Social Media", folder: "Social Media 3", count: 7 },
+    { title: "RCCG DTCE", category: "social", label: "Social Media", folder: "Social Media 4", count: 7 },
   ];
   const EMAIL = "olotubukunmi@gmail.com";
   const EXTS = ["png", "jpg", "jpeg", "PNG", "JPG", "JPEG"];
